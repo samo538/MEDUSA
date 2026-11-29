@@ -21,7 +21,7 @@ MOTOBUDDY_COMMIT := 3f9b6b412493be23b437ae82a596fdd198b161e4
 # buddy_acn leaves. `make init-acn` clones it at the
 # pinned commit.
 ACN_REPO   := https://github.com/samo538/algebraic-complex-numbers.git
-ACN_COMMIT := e4fa2377e1314aee0860fab9218ca6c33b4259b2
+ACN_COMMIT := 56009e50fee5844ae1ffaef0848621dd5bb1cdde
 ACN_DIR    := $(LIB_DIR)/algebraic-complex-numbers
 
 # ==============================================================================

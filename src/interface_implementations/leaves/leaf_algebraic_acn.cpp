@@ -3,6 +3,7 @@
  * Leaf arithmetic over acn algebraic complex numbers (buddy_acn target).
  */
 
+#include "acn/bigint.hpp"
 extern "C" {
 #include "../../symb_utils.h"
 #include "../../mtbdd_symb_val.h"
@@ -754,11 +755,7 @@ qBDD mtbdd_from_symb_i(qBDD t, size_t raw_map)
 
         std::array<acn::BigInt, ACN_N> target;
         for (size_t i = 0; i < ACN_N; i++) {
-            char *txt = mpz_get_str(NULL, 10, map[data->v[i]]);
-            target[i] = *acn::BigInt::parse(txt);
-            void (*freefn)(void *, size_t);
-            mp_get_memory_functions(NULL, NULL, &freefn);
-            freefn(txt, std::strlen(txt) + 1);
+            target[i] = acn::BigInt::from_mpz(map[data->v[i]]);
         }
 
         acnValue v = acnValue::from_coeffs(target, g_symb_common_k);
