@@ -20,8 +20,8 @@ MOTOBUDDY_COMMIT := 3f9b6b412493be23b437ae82a596fdd198b161e4
 # acn (algebraic complex numbers): header-only C++20 library behind the
 # buddy_acn leaves. `make init-acn` clones it at the
 # pinned commit.
-ACN_REPO   := https://github.com/QuantumFIT/algebraic-complex-numbers.git
-ACN_COMMIT := d4e00d57c0db7fafbe6ad4fb62e3a8cd4a1f60b7
+ACN_REPO   := https://github.com/samo538/algebraic-complex-numbers.git
+ACN_COMMIT := e4fa2377e1314aee0860fab9218ca6c33b4259b2
 ACN_DIR    := $(LIB_DIR)/algebraic-complex-numbers
 
 # ==============================================================================
