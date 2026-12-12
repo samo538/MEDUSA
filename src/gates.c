@@ -82,7 +82,8 @@ qBDD interface_gate_h(size_t xt, qBDD low, qBDD high) {
     }
 }
 
-qBDD interface_gate_rx_pihalf(size_t xt, qBDD low, qBDD high) {
+// FIX: CONSTRUCTION
+qBDD interface_gate_rx_pi(size_t xt, qBDD low, qBDD high, size_t param) {
     qBDD rot_low, rot_high;
 
     rot_low = unary_apply(low, rotateCoef2);
@@ -101,7 +102,7 @@ qBDD interface_gate_rx_pihalf(size_t xt, qBDD low, qBDD high) {
     return res;
 }
 
-qBDD interface_gate_ry_pihalf(size_t xt, qBDD low, qBDD high) {
+qBDD interface_gate_ry_pi(size_t xt, qBDD low, qBDD high, size_t param) {
     qBDD newLow = binary_apply(low, high, subLeafS);
     qBDD_protect(newLow);
     qBDD newHigh = binary_apply(low, high, addLeafS);
@@ -111,6 +112,10 @@ qBDD interface_gate_ry_pihalf(size_t xt, qBDD low, qBDD high) {
     qBDD_unprotect(newHigh);
     return res;
 }
+
+// TODO: gate_rz_pi
+
+// FIX: CONSTRUCTIION
 
 qBDD interface_gate_rx(size_t xt, qBDD low, qBDD high, size_t param) {
     qBDD newLow  = qBDD_protect(binary_apply_param(low, high, rx_low_leaf,  param));
@@ -136,6 +141,14 @@ qBDD interface_gate_rz(size_t xt, qBDD low, qBDD high, size_t param) {
     qBDD res = newqBDD(xt, newLow, newHigh);
     qBDD_unprotect(newLow);
     qBDD_unprotect(newHigh);
+    return res;
+}
+
+qBDD interface_gate_tdg(size_t xt, qBDD low, qBDD high) {
+    qBDD newH = unary_apply(high, rotateCoef1S_inv);
+    qBDD_protect(newH);
+    qBDD res = newqBDD(xt, low, newH);
+    qBDD_unprotect(newH);
     return res;
 }
 
@@ -255,20 +268,46 @@ void gate_h(qBDD *p_t, uint32_t xt)
     }
 }
 
-void gate_rx_pihalf(qBDD *p_t, uint32_t xt)
+void gate_rx_pi(qBDD *p_t, uint32_t xt, long rotation)
 {
     size_t newxt = (size_t) xt;
-    qBDD res = qBDD_protect(bdd_operation(*p_t, &newxt, 0, interface_gate_rx_pihalf));
-    incInvSqrtCoeff();
+    size_t param;
+    memcpy(&param, &rotation, sizeof(long));
+    qBDD res = qBDD_protect(bdd_operation_param(*p_t, &newxt, 0, interface_gate_rx_pi, param));
+    if (rotation == 2 || rotation == -2) {
+        incInvSqrtCoeff();
+    }
     qBDD_unprotect(*p_t);
     *p_t = res;
 
     if (g_norm_track_enabled) {
         char label[32];
-        snprintf(label, sizeof(label), "Rx_pihalf(%u)", xt);
+        snprintf(label, sizeof(label), "Rx_pi(%u, %li)", xt, rotation);
         norm_track_record(label, *p_t, g_num_qubits);
     }
 }
+
+void gate_ry_pi(qBDD *p_t, uint32_t xt, long rotation)
+{
+    size_t newxt = (size_t) xt;
+    size_t param;
+    memcpy(&param, &rotation, sizeof(long));
+    qBDD res = qBDD_protect(bdd_operation_param(*p_t, &newxt, 0, interface_gate_ry_pi, param));
+    if (rotation == 2 || rotation == -2) {
+        incInvSqrtCoeff();
+    }
+    qBDD_unprotect(*p_t);
+    *p_t = res;
+
+    if (g_norm_track_enabled) {
+        char label[32];
+        snprintf(label, sizeof(label), "Ry_pi(%u, %li)", xt, rotation);
+        norm_track_record(label, *p_t, g_num_qubits);
+    }
+}
+
+// TODO: 
+// void gate_rz_pi(qBDD *p_t, uint32_t xt, long rotation)
 
 void gate_rx(qBDD *p_t, uint32_t xt, double theta)
 {
@@ -301,13 +340,6 @@ void gate_ry(qBDD *p_t, uint32_t xt, double theta)
         norm_track_record(label, *p_t, g_num_qubits);
     }
 }
-qBDD interface_gate_tdg(size_t xt, qBDD low, qBDD high) {
-    qBDD newH = unary_apply(high, rotateCoef1S_inv);
-    qBDD_protect(newH);
-    qBDD res = newqBDD(xt, low, newH);
-    qBDD_unprotect(newH);
-    return res;
-}
 
 void gate_tdg(qBDD *p_t, uint32_t xt)
 {
@@ -321,23 +353,6 @@ void gate_tdg(qBDD *p_t, uint32_t xt)
         snprintf(label, sizeof(label), "Tdg(%u)", xt);
         norm_track_record(label, *p_t, g_num_qubits);
     }
-}
-
-
-void gate_ry_pihalf(qBDD *p_t, uint32_t xt)
-{
-    size_t newxt = (size_t) xt;
-    qBDD res = qBDD_protect(bdd_operation(*p_t, &newxt, 0, interface_gate_ry_pihalf));
-    incInvSqrtCoeff();
-    qBDD_unprotect(*p_t);
-    *p_t = res;
-
-    if (g_norm_track_enabled) {
-        char label[32];
-        snprintf(label, sizeof(label), "Ry_pihalf(%u)", xt);
-        norm_track_record(label, *p_t, g_num_qubits);
-    }
-
 }
 
 void gate_cnot(qBDD *p_t, uint32_t xt, uint32_t xc)

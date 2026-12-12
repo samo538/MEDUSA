@@ -233,6 +233,42 @@ static bool parse_rotation_cmd_angle(const char *cmd, double *angle)
     return parse_qasm_angle(buf, angle);
 }
 
+/**
+ * Extract X from "rx(pi/X)" / "rx(-pi/X)" / "rx(pi)" into long.
+ */
+static bool parse_exact_pi_angle(const char *cmd, long *y)
+{
+    const char *p = cmd + 3;              /* skip "rx(" */
+    bool minus = false;
+    long num = 1;
+
+    if (*p == '-') {
+        minus = true;
+        p++;
+    }
+    if (strncasecmp(p, "pi", 2) != 0) {
+        return false;
+    }
+    p += 2;
+    if (*p == '/') {
+        char *end;
+        p++;
+        if (!isdigit((unsigned char)*p))  // reject pi/-2, pi/+2, pi/ 2
+            return false;
+        errno = 0;
+        num = strtol(p, &end, 10);
+        if (errno != 0 || num == 0)
+            return false;
+        p = end;
+    }
+    if (p[0] != ')' || p[1] != '\0') {
+        return false;
+    }
+
+    *y = minus ? -num : num;
+    return true;
+}
+
 /** 
  * Function for getting the next qubit index for the command on the given line.
  */
@@ -604,7 +640,7 @@ bool sim_file(FILE *in, qBDD *circ, const sim_flags_t *flags, sim_info_t *info)
                     ct = get_c_idx(in, n_bits);
                     qt = get_q_idx(in, info);
                 }
-                
+
                 info->is_measure = true;
                 (info->bits_to_measure)[qt] = ct;
             }
@@ -636,49 +672,75 @@ bool sim_file(FILE *in, qBDD *circ, const sim_flags_t *flags, sim_info_t *info)
                 uint32_t qt = get_q_idx(in, info);
                 (flags->opt_symb && is_loop)? gate_symb_tdg(&symbc.val, qt) : gate_tdg(circ, qt);
             }
-            else if (strcasecmp(cmd, "rx(pi/2)") == 0) {
+            else if (strncasecmp(cmd, "rx(", 3) == 0) {
+                long l_angle;
+                double d_angle;
                 uint32_t qt = get_q_idx(in, info);
-                (flags->opt_symb && is_loop)? gate_symb_rx_pihalf(&symbc.val, qt) : gate_rx_pihalf(circ, qt);
-            }
-            else if (strcasecmp(cmd, "ry(pi/2)") == 0) {
-                uint32_t qt = get_q_idx(in, info);
-                (flags->opt_symb && is_loop)? gate_symb_ry_pihalf(&symbc.val, qt) : gate_ry_pihalf(circ, qt);
-            }
-            else if (strncasecmp(cmd, "rx(", 3) == 0 && strcasecmp(cmd, "rx(pi/2)") != 0) {
-                if (flags->opt_symb && is_loop) {
-                    error_exit("Arbitrary-angle rx is not supported inside symbolic loops "
-                               "(only rx(pi/2) has a symbolic form); command '%s'.\n", cmd);
+
+                if (parse_exact_pi_angle(cmd, &l_angle)) {
+                    if (flags->opt_symb && is_loop) {
+                        if (l_angle != 2) {
+                            error_exit("Only rx(pi/2) is allowed inside symbolic loops; command '%s'.\n", cmd);
+                        }
+                        gate_symb_rx_pihalf(&symbc.val, qt);
+                    }
+                    // gate_rx_pi(circ, qt, l_angle);
                 }
-                double angle;
-                if (!parse_rotation_cmd_angle(cmd, &angle)) {
+                else if (parse_rotation_cmd_angle(cmd, &d_angle)) {
+                    if (flags->opt_symb && is_loop) {
+                        error_exit("Arbitrary-angle rx is not supported inside symbolic loops "
+                                   "(only rx(pi/2) has a symbolic form); command '%s'.\n", cmd);
+                    }
+                    gate_rx(circ, qt, d_angle);
+                }
+                else {
                     error_exit("Invalid rx angle in command '%s'.\n", cmd);
                 }
-                uint32_t qt = get_q_idx(in, info);
-                gate_rx(circ, qt, angle);
             }
-            else if (strncasecmp(cmd, "ry(", 3) == 0 && strcasecmp(cmd, "ry(pi/2)") != 0) {
-                if (flags->opt_symb && is_loop) {
-                    error_exit("Arbitrary-angle ry is not supported inside symbolic loops "
-                               "(only ry(pi/2) has a symbolic form); command '%s'.\n", cmd);
+            else if (strncasecmp(cmd, "ry(", 3) == 0) {
+                long l_angle;
+                double d_angle;
+                uint32_t qt = get_q_idx(in, info);
+
+                if (parse_exact_pi_angle(cmd, &l_angle)) {
+                    if (flags->opt_symb && is_loop) {
+                        if (l_angle != 2) {
+                            error_exit("Only ry(pi/2) is allowed inside symbolic loops; command '%s'.\n", cmd);
+                        }
+                        gate_symb_ry_pihalf(&symbc.val, qt);
+                    }
+                    // gate_ry_pi(circ, qt, l_angle);
                 }
-                double angle;
-                if (!parse_rotation_cmd_angle(cmd, &angle)) {
+                else if (parse_rotation_cmd_angle(cmd, &d_angle)) {
+                    if (flags->opt_symb && is_loop) {
+                        error_exit("Arbitrary-angle ry is not supported inside symbolic loops "
+                                   "(only ry(pi/2) has a symbolic form); command '%s'.\n", cmd);
+                    }
+                    gate_ry(circ, qt, d_angle);
+                }
+                else {
                     error_exit("Invalid ry angle in command '%s'.\n", cmd);
                 }
-                uint32_t qt = get_q_idx(in, info);
-                gate_ry(circ, qt, angle);
             }
             else if (strncasecmp(cmd, "rz(", 3) == 0) {
+                long l_angle;
+                double d_angle;
+                uint32_t qt = get_q_idx(in, info);
+
                 if (flags->opt_symb && is_loop) {
-                    error_exit("Arbitrary-angle rz is not supported inside symbolic loops; "
+                    error_exit("Gate rz is not supported inside symbolic loops; "
                                "command '%s'.\n", cmd);
                 }
-                double angle;
-                if (!parse_rotation_cmd_angle(cmd, &angle)) {
+
+                if (parse_exact_pi_angle(cmd, &l_angle)) {
+                    // gate_rz_pi(circ, qt, l_angle);
+                }
+                else if (parse_rotation_cmd_angle(cmd, &d_angle)) {
+                    gate_rz(circ, qt, d_angle);
+                }
+                else {
                     error_exit("Invalid rz angle in command '%s'.\n", cmd);
                 }
-                uint32_t qt = get_q_idx(in, info);
-                gate_rz(circ, qt, angle);
             }
             else if (strcasecmp(cmd, "cx") == 0) {
                 uint32_t qc = get_q_idx(in, info);
