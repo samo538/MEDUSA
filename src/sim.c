@@ -636,6 +636,9 @@ bool sim_file(FILE *in, qBDD *circ, const sim_flags_t *flags, sim_info_t *info)
                 uint32_t qt = get_q_idx(in, info);
                 (flags->opt_symb && is_loop)? gate_symb_tdg(&symbc.val, qt) : gate_tdg(circ, qt);
             }
+            // NOTE: under construction
+            // gate_rV_pihalf and its symbolic variant need to be deleted
+            // and a more general functions hould be implemented.
             else if (strcasecmp(cmd, "rx(pi/2)") == 0) {
                 uint32_t qt = get_q_idx(in, info);
                 (flags->opt_symb && is_loop)? gate_symb_rx_pihalf(&symbc.val, qt) : gate_rx_pihalf(circ, qt);
@@ -644,7 +647,12 @@ bool sim_file(FILE *in, qBDD *circ, const sim_flags_t *flags, sim_info_t *info)
                 uint32_t qt = get_q_idx(in, info);
                 (flags->opt_symb && is_loop)? gate_symb_ry_pihalf(&symbc.val, qt) : gate_ry_pihalf(circ, qt);
             }
-            else if (strncasecmp(cmd, "rx(", 3) == 0 && strcasecmp(cmd, "rx(pi/2)") != 0) {
+            else if (strcasecmp(cmd, "rz(pi/2)") == 0) {
+                uint32_t qt = get_q_idx(in, info);
+                // NOTE: implement
+            }
+            // NOTE: under construction
+            else if (strncasecmp(cmd, "rx(", 3) == 0) {
                 if (flags->opt_symb && is_loop) {
                     error_exit("Arbitrary-angle rx is not supported inside symbolic loops "
                                "(only rx(pi/2) has a symbolic form); command '%s'.\n", cmd);
@@ -656,7 +664,7 @@ bool sim_file(FILE *in, qBDD *circ, const sim_flags_t *flags, sim_info_t *info)
                 uint32_t qt = get_q_idx(in, info);
                 gate_rx(circ, qt, angle);
             }
-            else if (strncasecmp(cmd, "ry(", 3) == 0 && strcasecmp(cmd, "ry(pi/2)") != 0) {
+            else if (strncasecmp(cmd, "ry(", 3) == 0) {
                 if (flags->opt_symb && is_loop) {
                     error_exit("Arbitrary-angle ry is not supported inside symbolic loops "
                                "(only ry(pi/2) has a symbolic form); command '%s'.\n", cmd);

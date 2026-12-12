@@ -82,6 +82,7 @@ qBDD interface_gate_h(size_t xt, qBDD low, qBDD high) {
     }
 }
 
+// FIX: REMOVE
 qBDD interface_gate_rx_pihalf(size_t xt, qBDD low, qBDD high) {
     qBDD rot_low, rot_high;
 
@@ -111,6 +112,7 @@ qBDD interface_gate_ry_pihalf(size_t xt, qBDD low, qBDD high) {
     qBDD_unprotect(newHigh);
     return res;
 }
+// FIX: REMOVE
 
 qBDD interface_gate_rx(size_t xt, qBDD low, qBDD high, size_t param) {
     qBDD newLow  = qBDD_protect(binary_apply_param(low, high, rx_low_leaf,  param));
@@ -136,6 +138,14 @@ qBDD interface_gate_rz(size_t xt, qBDD low, qBDD high, size_t param) {
     qBDD res = newqBDD(xt, newLow, newHigh);
     qBDD_unprotect(newLow);
     qBDD_unprotect(newHigh);
+    return res;
+}
+
+qBDD interface_gate_tdg(size_t xt, qBDD low, qBDD high) {
+    qBDD newH = unary_apply(high, rotateCoef1S_inv);
+    qBDD_protect(newH);
+    qBDD res = newqBDD(xt, low, newH);
+    qBDD_unprotect(newH);
     return res;
 }
 
@@ -255,6 +265,7 @@ void gate_h(qBDD *p_t, uint32_t xt)
     }
 }
 
+// FIX: REMOVE
 void gate_rx_pihalf(qBDD *p_t, uint32_t xt)
 {
     size_t newxt = (size_t) xt;
@@ -269,6 +280,7 @@ void gate_rx_pihalf(qBDD *p_t, uint32_t xt)
         norm_track_record(label, *p_t, g_num_qubits);
     }
 }
+// FIX: REMOVE
 
 void gate_rx(qBDD *p_t, uint32_t xt, double theta)
 {
@@ -301,13 +313,6 @@ void gate_ry(qBDD *p_t, uint32_t xt, double theta)
         norm_track_record(label, *p_t, g_num_qubits);
     }
 }
-qBDD interface_gate_tdg(size_t xt, qBDD low, qBDD high) {
-    qBDD newH = unary_apply(high, rotateCoef1S_inv);
-    qBDD_protect(newH);
-    qBDD res = newqBDD(xt, low, newH);
-    qBDD_unprotect(newH);
-    return res;
-}
 
 void gate_tdg(qBDD *p_t, uint32_t xt)
 {
@@ -324,6 +329,7 @@ void gate_tdg(qBDD *p_t, uint32_t xt)
 }
 
 
+// FIX: REMOVE
 void gate_ry_pihalf(qBDD *p_t, uint32_t xt)
 {
     size_t newxt = (size_t) xt;
@@ -339,6 +345,7 @@ void gate_ry_pihalf(qBDD *p_t, uint32_t xt)
     }
 
 }
+// FIX: REMOVE
 
 void gate_cnot(qBDD *p_t, uint32_t xt, uint32_t xc)
 {
